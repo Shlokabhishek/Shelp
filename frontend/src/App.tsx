@@ -82,7 +82,7 @@ export function App() {
             </button>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="header-actions">
             <a
               href="https://github.com/Shlokabhishek/Shelp"
               target="_blank"

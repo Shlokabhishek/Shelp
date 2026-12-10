@@ -4,27 +4,22 @@ import {
   ArrowLeft,
   ArrowRight,
   BookUser,
-  Bot,
   Check,
   CheckCircle2,
   ClipboardList,
   Clock,
   Copy,
-  Cpu,
   ExternalLink,
   FileCheck2,
   HelpCircle,
-  Layers,
   ListChecks,
   Loader2,
-  Lock,
   Mail,
   MapPin,
   MessageSquarePlus,
   Phone,
   Send,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   Zap,
 } from 'lucide-react'
@@ -179,6 +174,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
       setCheckedSteps({})
       setCopiedEmail(false)
       setPage('solution')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       onTicketUpdated()
     } catch (err) {
       setError(String(err))
@@ -237,31 +233,31 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
     : 0
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div style={{ display: 'grid', gap: 16 }}>
       {/* Guided 2-Page Progress Bar */}
       <div
         className="card"
         style={{
-          padding: '12px 18px',
+          padding: '12px 16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 12,
+          gap: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => setPage('intake')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 7,
               border: 'none',
               background: page === 'intake' ? 'var(--brand-soft)' : 'transparent',
               color: page === 'intake' ? 'var(--brand)' : 'var(--text-muted)',
-              padding: '6px 12px',
+              padding: '6px 10px',
               borderRadius: 9,
               fontWeight: 700,
               fontSize: 13,
@@ -278,6 +274,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                 fontSize: 12,
                 background: page === 'intake' ? 'var(--brand)' : '#cbd5e1',
                 color: '#fff',
+                flexShrink: 0,
               }}
             >
               1
@@ -294,11 +291,11 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 7,
               border: 'none',
               background: page === 'solution' ? 'var(--brand-soft)' : 'transparent',
               color: page === 'solution' ? 'var(--brand)' : 'var(--text-muted)',
-              padding: '6px 12px',
+              padding: '6px 10px',
               borderRadius: 9,
               fontWeight: 700,
               fontSize: 13,
@@ -316,34 +313,35 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                 fontSize: 12,
                 background: page === 'solution' ? 'var(--brand)' : '#cbd5e1',
                 color: '#fff',
+                flexShrink: 0,
               }}
             >
               2
             </span>
-            Routed Solution & Action Plan
+            Solution & Steps
           </button>
         </div>
 
         {page === 'solution' ? (
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPage('intake')}>
             <ArrowLeft size={14} />
-            Back to Describe / Select Issue
+            New / Edit Issue
           </button>
         ) : (
           onOpenDirectory && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenDirectory}>
               <BookUser size={14} />
-              View Who to Contact Directory ({departments.length} Offices)
+              Who to Contact ({departments.length})
             </button>
           )
         )}
       </div>
 
-      {/* PAGE 1: Describe the Issue OR Select from Existing Choices */}
+      {/* PAGE 1: Option A (Describe Your Issue) | Option B (Select From Existing Choices) */}
       {page === 'intake' && (
         <div className="two-col-student">
           {/* Option A: Describe the Issue in Your Own Words */}
-          <div className="card-elevated" style={{ padding: 22 }}>
+          <div className="card-elevated" style={{ padding: 20 }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--brand)', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
               <MessageSquarePlus size={15} />
               OPTION A — DESCRIBE YOUR ISSUE
@@ -352,13 +350,13 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
               Tell us what is happening
             </h2>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>
-              Include any deadlines, course codes, or what you have already tried, then proceed to your tailored solution.
+              Include any deadlines or what you have tried, then proceed to your solution.
             </p>
 
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 13 }}>
               <textarea
                 className="textarea"
-                rows={6}
+                rows={5}
                 placeholder="Example: 'My merit scholarship didn't apply to my fall bill and I have a registration hold due Friday at 5pm...'"
                 value={message}
                 onChange={(e) => {
@@ -367,7 +365,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                 }}
               />
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+              <div className="form-two-col">
                 <div>
                   <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 4 }}>
                     Student Name
@@ -422,17 +420,17 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                   checked={useLlm}
                   onChange={(e) => setUseLlm(e.target.checked)}
                 />
-                Use Live AI (GPT-4o via OpenRouter with Hybrid NLP fallback)
+                Use Live AI (GPT-4o with automatic fallback)
               </label>
 
               <button
                 className="btn btn-primary"
                 type="submit"
                 disabled={loading || message.trim().length < 3}
-                style={{ width: '100%', padding: '12px 18px', fontSize: 14.5 }}
+                style={{ width: '100%', padding: '12px 16px', fontSize: 14.5 }}
               >
                 {loading ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
-                {loading ? 'Analyzing Issue & Building Step-by-Step Solution...' : 'Analyze & Proceed to Solution'}
+                {loading ? 'Analyzing & Building Solution...' : 'Analyze & Proceed to Solution'}
                 {!loading && <ArrowRight size={16} />}
               </button>
             </form>
@@ -445,7 +443,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
           </div>
 
           {/* Option B: Select from Existing Choices */}
-          <div className="card-elevated" style={{ padding: 22 }}>
+          <div className="card-elevated" style={{ padding: 20 }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--teal)', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
               <ListChecks size={15} />
               OPTION B — SELECT FROM EXISTING CHOICES
@@ -454,10 +452,10 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
               Choose a common student situation
             </h2>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>
-              Click any card to pre-fill it on the left, or click <strong>Solve Now</strong> to jump straight to your solution.
+              Click <strong>Fill Form</strong> to customize or <strong>Solve Now</strong> to jump straight to the solution.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+            <div className="preset-grid">
               {EXISTING_ISSUE_OPTIONS.map((opt) => {
                 const isSelected = selectedPresetId === opt.id
                 return (
@@ -515,23 +513,23 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
         </div>
       )}
 
-      {/* PAGE 2: Routed Solution, Extended Step-by-Step Action Plan & AI Diagnostics */}
+      {/* PAGE 2: Clean Solution View — Steps to Resolve FIRST, then Contact, Documents & Outreach */}
       {page === 'solution' && ticket && (
-        <div className="two-col-agent" style={{ gridTemplateColumns: 'minmax(0, 1.35fr) minmax(320px, 0.85fr)' }}>
-          {/* Main Solution Column */}
-          <div className="card-elevated" style={{ padding: 24, display: 'grid', gap: 18 }}>
-            {/* Crisis Guardrail Alert */}
+        <div className="two-col-solution">
+          {/* Primary Column: Summary -> Steps to Resolve FIRST -> Self-Service -> Outreach */}
+          <div className="card-elevated" style={{ padding: 20, display: 'grid', gap: 16 }}>
+            {/* Crisis Guardrail Alert (only when triggered) */}
             {ticket.crisis.triggered && (
               <div
                 style={{
                   background: 'linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%)',
                   border: '1.5px solid #fda4af',
                   borderRadius: 12,
-                  padding: 16,
+                  padding: 15,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#be123c', fontWeight: 800, fontSize: 15 }}>
-                  <AlertTriangle size={20} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#be123c', fontWeight: 800, fontSize: 15 }}>
+                  <AlertTriangle size={20} style={{ flexShrink: 0 }} />
                   {ticket.crisis.headline}
                 </div>
                 <p style={{ margin: '6px 0 12px', fontSize: 13.5, color: '#881337', lineHeight: 1.5 }}>
@@ -550,7 +548,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         flexWrap: 'wrap',
-                        gap: 8,
+                        gap: 6,
                         fontSize: 13,
                       }}
                     >
@@ -562,37 +560,31 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
               </div>
             )}
 
-            {/* Header & Routing Summary */}
+            {/* Clean Routing Summary Header */}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <span className="mono" style={{ fontSize: 12.5, fontWeight: 700, background: '#f1f5f9', padding: '3px 8px', borderRadius: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 8 }}>
+                <span className="mono" style={{ fontSize: 12, fontWeight: 700, background: '#f1f5f9', padding: '3px 8px', borderRadius: 6 }}>
                   {ticket.ticket_number}
                 </span>
                 <span className={`pill prio-${ticket.priority}`}>
-                  {ticket.priority} • {ticket.sla_minutes}m SLA
+                  {ticket.priority} • {ticket.sla_minutes}m target
                 </span>
                 <span className={`pill status-${ticket.status}`}>
                   {ticket.status.toUpperCase()}
                 </span>
-                <span className="pill" style={{ background: '#f8fafc', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                  <Cpu size={12} />
-                  {ticket.engine_used === 'live_llm' ? 'Live LLM' : 'Hybrid NLP'} • {ticket.processing_ms}ms
-                </span>
-                <span className="pill" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534' }}>
-                  <Lock size={11} />
-                  {ticket.privacy_badge}
-                </span>
               </div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
-                Routed to {ticket.primary_department_name}
+
+              <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.25 }}>
+                {ticket.primary_department_name}
               </h1>
+
               {routedDept?.primary_contact_role && (
                 <div
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 7,
-                    marginTop: 7,
+                    marginTop: 8,
                     padding: '6px 11px',
                     borderRadius: 8,
                     background: '#eef2ff',
@@ -601,49 +593,39 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                     fontWeight: 700,
                   }}
                 >
-                  <UserCheck size={15} />
+                  <UserCheck size={15} style={{ flexShrink: 0 }} />
                   Who to Contact: {routedDept.primary_contact_role}
                 </div>
               )}
-              <div style={{ fontSize: 13, color: 'var(--text-subtle)', marginTop: 6 }}>
-                Queue <code className="mono">{ticket.primary_queue_code}</code> • Confidence{' '}
-                <strong>{Math.round(ticket.confidence * 100)}%</strong>
-                {ticket.secondary_department_names.length > 0 && (
-                  <> • Co-routed: <strong>{ticket.secondary_department_names.join(', ')}</strong></>
-                )}
-              </div>
-              <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'var(--surface-muted)', border: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text-muted)' }}>
-                <strong>Your Issue:</strong> “{ticket.student_message}”
+
+              <div
+                style={{
+                  marginTop: 12,
+                  background: 'var(--brand-soft)',
+                  border: '1px solid #c7d2fe',
+                  borderRadius: 12,
+                  padding: 13,
+                  fontSize: 13.5,
+                  lineHeight: 1.55,
+                  color: '#1e1b4b',
+                }}
+              >
+                {ticket.student_response}
               </div>
             </div>
 
-            {/* Empathetic Student Confirmation */}
-            <div
-              style={{
-                background: 'var(--brand-soft)',
-                border: '1px solid #c7d2fe',
-                borderRadius: 12,
-                padding: 15,
-                fontSize: 14,
-                lineHeight: 1.6,
-                color: '#1e1b4b',
-              }}
-            >
-              {ticket.student_response}
-            </div>
-
-            {/* Interactive Clarification Loop */}
+            {/* Interactive Clarification Loop (only if ambiguous) */}
             {ticket.clarification.needed && (
               <div
                 style={{
                   background: 'var(--amber-soft)',
                   border: '1px solid #fde68a',
                   borderRadius: 12,
-                  padding: 16,
+                  padding: 15,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: '#92400e', marginBottom: 10 }}>
-                  <HelpCircle size={18} />
+                  <HelpCircle size={18} style={{ flexShrink: 0 }} />
                   {ticket.clarification.question}
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
@@ -661,10 +643,11 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <input
                     className="input"
-                    placeholder="Or type extra detail to refine routing..."
+                    style={{ flex: '1 1 200px' }}
+                    placeholder="Or type extra detail to refine..."
                     value={clarifyAnswer}
                     onChange={(e) => setClarifyAnswer(e.target.value)}
                   />
@@ -680,65 +663,20 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
               </div>
             )}
 
-            {/* Instant Self-Service Deflection Playbook */}
-            {ticket.self_service && (
-              <div
-                style={{
-                  background: 'var(--emerald-soft)',
-                  border: '1px solid #a7f3d0',
-                  borderRadius: 12,
-                  padding: 16,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14.5, color: '#065f46' }}>
-                    <Zap size={17} />
-                    Instant Self-Service Playbook: {ticket.self_service.title}
-                  </div>
-                  <span className="pill" style={{ background: '#d1fae5', color: '#065f46' }}>
-                    ~{ticket.self_service.estimated_minutes} min fix
-                  </span>
-                </div>
-                <ol style={{ margin: '0 0 14px', paddingLeft: 20, fontSize: 13.5, color: '#064e3b', lineHeight: 1.6 }}>
-                  {ticket.self_service.steps.map((step, i) => (
-                    <li key={i} style={{ marginBottom: 5 }}>{step}</li>
-                  ))}
-                </ol>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  <a
-                    href={ticket.self_service.action_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-secondary btn-sm"
-                    style={{ textDecoration: 'none' }}
-                  >
-                    {ticket.self_service.action_label}
-                    <ExternalLink size={13} />
-                  </a>
-                  {ticket.status !== 'deflected' && (
-                    <button type="button" className="btn btn-success btn-sm" onClick={handleDeflect} disabled={loading}>
-                      <CheckCircle2 size={14} />
-                      This Solved My Issue (Close & Deflect)
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Detailed Sequential Solving Plan (Expanded Steps) */}
+            {/* 1st PRIORITY: Steps to Resolve This Issue */}
             {ticket.action_plan?.length > 0 && (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 16, background: '#fff' }}>
+              <div style={{ border: '1.5px solid #c7d2fe', borderRadius: 12, padding: 15, background: '#fff' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14.5, fontWeight: 800 }}>
-                    <ClipboardList size={17} color="#4f46e5" />
-                    Step-by-Step Guide to Solve This Issue ({ticket.action_plan.length} Steps)
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 800 }}>
+                    <ClipboardList size={18} color="#4f46e5" style={{ flexShrink: 0 }} />
+                    Steps to Resolve Your Issue ({ticket.action_plan.length} Steps)
                   </div>
                   <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}>
-                    {completedStepsCount} / {ticket.action_plan.length} completed
+                    {completedStepsCount} / {ticket.action_plan.length} done
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gap: 9 }}>
+                <div style={{ display: 'grid', gap: 8 }}>
                   {ticket.action_plan.map((step, i) => {
                     const done = Boolean(checkedSteps[i])
                     return (
@@ -748,7 +686,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                           display: 'flex',
                           alignItems: 'flex-start',
                           gap: 10,
-                          padding: '10px 12px',
+                          padding: '10px 11px',
                           borderRadius: 10,
                           border: '1px solid var(--border)',
                           background: done ? '#f0fdf4' : 'var(--surface-muted)',
@@ -761,7 +699,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                           type="checkbox"
                           checked={done}
                           onChange={(e) => setCheckedSteps((prev) => ({ ...prev, [i]: e.target.checked }))}
-                          style={{ marginTop: 3 }}
+                          style={{ marginTop: 3, flexShrink: 0 }}
                         />
                         <span
                           className="mono"
@@ -781,6 +719,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                           style={{
                             textDecoration: done ? 'line-through' : 'none',
                             color: done ? 'var(--text-subtle)' : 'var(--text)',
+                            overflowWrap: 'anywhere',
                           }}
                         >
                           {step}
@@ -792,62 +731,54 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
               </div>
             )}
 
-            {/* Multi-Issue Breakdown & Documents to Gather */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-              {ticket.issue_breakdown && ticket.issue_breakdown.length > 0 && (
-                <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>
-                    Issue Breakdown & Support Offices
+            {/* Quick Self-Service Fix (when available) */}
+            {ticket.self_service && (
+              <div
+                style={{
+                  background: 'var(--emerald-soft)',
+                  border: '1px solid #a7f3d0',
+                  borderRadius: 12,
+                  padding: 15,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14, color: '#065f46' }}>
+                    <Zap size={17} style={{ flexShrink: 0 }} />
+                    Quick Self-Service Fix: {ticket.self_service.title}
                   </div>
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    {ticket.issue_breakdown.map((item, idx) => (
-                      <div
-                        key={`${item.department_id}-${idx}`}
-                        style={{
-                          border: '1px solid var(--border)',
-                          borderRadius: 9,
-                          padding: '9px 11px',
-                          background: 'var(--surface-muted)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                          <span className="pill" style={{ background: '#e0e7ff', color: '#3730a3', fontSize: 11 }}>{item.category}</span>
-                          <span className="pill" style={{ background: '#fff', border: '1px solid var(--border)', fontSize: 11 }}>
-                            {item.urgency}
-                          </span>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: 12.5 }}>{item.department_name || item.department_id}</div>
-                        {item.who_to_contact && (
-                          <div style={{ fontSize: 11.5, color: '#3730a3', fontWeight: 600, marginTop: 2 }}>
-                            Who to contact: {item.who_to_contact}
-                          </div>
-                        )}
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                          <strong>How they help:</strong> {item.what_they_can_do}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <span className="pill" style={{ background: '#d1fae5', color: '#065f46' }}>
+                    ~{ticket.self_service.estimated_minutes} min
+                  </span>
                 </div>
-              )}
-
-              {ticket.documents_to_gather?.length > 0 && (
-                <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, marginBottom: 10 }}>
-                    <FileCheck2 size={15} color="#0d9488" /> Documents & Screenshots to Gather
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.65 }}>
-                    {ticket.documents_to_gather.map((doc, i) => (
-                      <li key={i} style={{ marginBottom: 4 }}>{doc}</li>
-                    ))}
-                  </ul>
+                <ol style={{ margin: '0 0 12px', paddingLeft: 20, fontSize: 13, color: '#064e3b', lineHeight: 1.55 }}>
+                  {ticket.self_service.steps.map((step, i) => (
+                    <li key={i} style={{ marginBottom: 4 }}>{step}</li>
+                  ))}
+                </ol>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <a
+                    href={ticket.self_service.action_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-secondary btn-sm"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    {ticket.self_service.action_label}
+                    <ExternalLink size={13} />
+                  </a>
+                  {ticket.status !== 'deflected' && (
+                    <button type="button" className="btn btn-success btn-sm" onClick={handleDeflect} disabled={loading}>
+                      <CheckCircle2 size={14} />
+                      Solved My Issue
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Ready-to-Send Outreach Email */}
             {ticket.outreach_template?.body && (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 15, background: '#f8fafc' }}>
+              <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 14, background: '#f8fafc' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 800 }}>
                     <Mail size={15} color="#4f46e5" /> Ready-to-Send Outreach Message
@@ -866,7 +797,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                     {copiedEmail ? 'Copied!' : 'Copy Email'}
                   </button>
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-subtle)', marginBottom: 6 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-subtle)', marginBottom: 6, overflowWrap: 'anywhere' }}>
                   <strong>To:</strong> {ticket.outreach_template.to_office} (<code className="mono">{ticket.outreach_template.to_email}</code>)
                   <br />
                   <strong>Subject:</strong> {ticket.outreach_template.subject}
@@ -875,13 +806,14 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                   style={{
                     margin: 0,
                     whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
                     fontFamily: 'inherit',
                     fontSize: 12.5,
                     lineHeight: 1.55,
                     background: '#fff',
                     border: '1px solid var(--border)',
                     borderRadius: 8,
-                    padding: 11,
+                    padding: 10,
                     color: 'var(--text)',
                   }}
                 >
@@ -891,101 +823,79 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
             )}
           </div>
 
-          {/* Right Sidebar: Office Contact, AI Reasoning Trace, Confidence & Entities */}
+          {/* Secondary Column: Other Helpful Details (Office Contact, Multi-Office Breakdown, Documents) */}
           <div style={{ display: 'grid', gap: 16 }}>
             {routedDept && (
               <div className="card" style={{ padding: 18 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <ShieldCheck size={18} color={routedDept.color} />
-                  <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 700 }}>Destination Office Contact</h3>
+                  <ShieldCheck size={18} color={routedDept.color} style={{ flexShrink: 0 }} />
+                  <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 700 }}>Who to Contact & Office Info</h3>
                 </div>
-                <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-muted)' }}>{routedDept.tagline}</p>
-                <div style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'var(--text-muted)' }}>
+                <div style={{ display: 'grid', gap: 7, fontSize: 13, color: 'var(--text-muted)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#3730a3', fontWeight: 700 }}>
-                    <UserCheck size={14} /> {routedDept.primary_contact_role}
+                    <UserCheck size={14} style={{ flexShrink: 0 }} /> {routedDept.primary_contact_role}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Clock size={14} /> {routedDept.hours}
+                    <Phone size={14} style={{ flexShrink: 0 }} /> {routedDept.phone}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, overflowWrap: 'anywhere' }}>
+                    <Mail size={14} style={{ flexShrink: 0 }} /> {routedDept.contact_email}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <MapPin size={14} /> {routedDept.location}
+                    <MapPin size={14} style={{ flexShrink: 0 }} /> {routedDept.location}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Phone size={14} /> {routedDept.phone} • {routedDept.contact_email}
+                    <Clock size={14} style={{ flexShrink: 0 }} /> {routedDept.hours}
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="card" style={{ padding: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <Bot size={18} color="#4f46e5" />
-                <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 700 }}>AI Triage Reasoning Pipeline</h3>
-              </div>
-              <div style={{ display: 'grid', gap: 8 }}>
-                {ticket.reasoning_pipeline.map((st, idx) => (
-                  <div
-                    key={st.stage}
-                    style={{
-                      border: '1px solid var(--border)',
-                      borderRadius: 9,
-                      padding: '8px 10px',
-                      background: st.status === 'flagged' ? 'var(--rose-soft)' : 'var(--surface-muted)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 700 }}>
-                      <span>{idx + 1}. {st.stage}</span>
-                      <span className="mono" style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>{st.latency_ms}ms</span>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>{st.summary}</div>
-                  </div>
-                ))}
-                <div style={{ fontSize: 11.5, color: 'var(--text-subtle)', paddingTop: 2 }}>
-                  <Sparkles size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  {ticket.llm_status_detail}
-                </div>
-              </div>
-            </div>
-
-            <div className="card" style={{ padding: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <Layers size={18} color="#0d9488" />
-                <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 700 }}>Department Confidence Scores</h3>
-              </div>
-              <div style={{ display: 'grid', gap: 10 }}>
-                {ticket.department_scores.slice(0, 4).map((ds) => (
-                  <div key={ds.department_id}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-                      <span>{ds.department_name}</span>
-                      <span className="mono">{Math.round(ds.score * 100)}%</span>
-                    </div>
-                    <div className="bar-track">
-                      <div
-                        className="bar-fill"
-                        style={{
-                          width: `${Math.max(4, Math.round(ds.score * 100))}%`,
-                          background: ds.department_id === ticket.primary_department_id ? 'var(--brand)' : '#94a3b8',
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {ticket.extracted_entities.length > 0 && (
+            {ticket.documents_to_gather?.length > 0 && (
               <div className="card" style={{ padding: 18 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Extracted Entities</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {ticket.extracted_entities.map((ent, idx) => (
-                    <span
-                      key={`${ent.kind}-${idx}`}
-                      className="pill"
-                      style={{ background: '#f1f5f9', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 11.5 }}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14.5, fontWeight: 700, marginBottom: 10 }}>
+                  <FileCheck2 size={16} color="#0d9488" /> Documents & Info to Gather
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                  {ticket.documents_to_gather.map((doc, i) => (
+                    <li key={i} style={{ marginBottom: 4 }}>{doc}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {ticket.issue_breakdown && ticket.issue_breakdown.length > 0 && (
+              <div className="card" style={{ padding: 18 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 10 }}>
+                  Offices Involved & How They Help
+                </div>
+                <div style={{ display: 'grid', gap: 9 }}>
+                  {ticket.issue_breakdown.map((item, idx) => (
+                    <div
+                      key={`${item.department_id}-${idx}`}
+                      style={{
+                        border: '1px solid var(--border)',
+                        borderRadius: 10,
+                        padding: '10px 11px',
+                        background: 'var(--surface-muted)',
+                      }}
                     >
-                      <span style={{ color: 'var(--text-subtle)' }}>{ent.kind}:</span>
-                      <strong>{ent.value}</strong>
-                    </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
+                        <span className="pill" style={{ background: '#e0e7ff', color: '#3730a3', fontSize: 11 }}>{item.category}</span>
+                        <span className="pill" style={{ background: '#fff', border: '1px solid var(--border)', fontSize: 11 }}>
+                          {item.urgency}
+                        </span>
+                      </div>
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>{item.department_name || item.department_id}</div>
+                      {item.who_to_contact && (
+                        <div style={{ fontSize: 12, color: '#3730a3', fontWeight: 600, marginTop: 2 }}>
+                          Contact: {item.who_to_contact}
+                        </div>
+                      )}
+                      <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
+                        {item.what_they_can_do}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>

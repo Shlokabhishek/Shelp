@@ -561,20 +561,20 @@ def run_local_hybrid_triage(
     )
 
     action_plan = [
-        f"Confirm your {ticket_prio_label(priority)} ticket routing to {dept_def.name} ({dept_def.queue_code}) — target SLA: {sla_minutes} mins.",
-        f"Gather your required items beforehand: {', '.join(documents_to_gather)}.",
-        (
-            f"Run the {playbook.estimated_minutes}-minute self-service fix ('{playbook.title}') immediately to unblock yourself faster."
+        f"Note your ticket ({priority}, target response {sla_minutes} mins) assigned to {dept_def.name}.",
+        f"Keep these details ready before reaching out: {', '.join(documents_to_gather)}.",
+        *(
+            [f"Try the {playbook.estimated_minutes}-minute self-service fix ('{playbook.title}') first to resolve it right away."]
             if playbook
-            else f"Review the exact capabilities of {dept_def.name} so you know what resolution to request."
+            else []
         ),
         *extra_steps,
         (
-            f"Coordinate with co-routed office(s) ({', '.join(secondary_names)}) using the same ticket summary so nothing is repeated."
+            f"Also follow up with {', '.join(secondary_names)} using the same details so both teams stay aligned."
             if secondary_names
-            else f"Use the pre-written outreach email below if you need to attach files or escalate directly to {dept_def.contact_email}."
+            else f"Send the ready-to-use email below to {dept_def.contact_email} if you need to attach files or follow up directly."
         ),
-        f"Verify resolution before your follow-up window; if unresolved after {sla_minutes} mins, escalate to {dept_def.escalation_team}.",
+        f"If you do not get a response within {sla_minutes} mins, escalate to {dept_def.escalation_team} ({dept_def.phone}).",
     ]
     student_name = context.student_name or "[My Name]"
     student_id = context.student_id or "[My Student ID]"

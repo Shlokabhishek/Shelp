@@ -35,7 +35,7 @@ export function ContactDirectory({ departments, onSelectOfficeForHelp }: Props) 
               Quick campus directory mapping every student issue to the exact authority (HOD, Finance, Transport, Placement, Exam Cell, Hostel Warden, IT, and more).
             </p>
           </div>
-          <div style={{ position: 'relative', minWidth: 290, flex: '0 1 360px' }}>
+          <div style={{ position: 'relative', minWidth: 0, width: '100%', flex: '1 1 280px', maxWidth: 420 }}>
             <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-subtle)' }} />
             <input
               className="input"
@@ -48,7 +48,7 @@ export function ContactDirectory({ departments, onSelectOfficeForHelp }: Props) 
         </div>
       </div>
 
-      <div className="dept-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))' }}>
+      <div className="dept-grid">
         {filtered.map((d) => (
           <div
             key={d.id}
