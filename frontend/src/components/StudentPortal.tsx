@@ -339,83 +339,14 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
         )}
       </div>
 
-      {/* PAGE 1: Describe the Issue OR Select from Existing Options */}
+      {/* PAGE 1: Describe the Issue OR Select from Existing Choices */}
       {page === 'intake' && (
         <div className="two-col-student">
-          {/* Option A: Select from Existing Campus Issue Cards */}
-          <div className="card-elevated" style={{ padding: 22 }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--teal)', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-              <ListChecks size={15} />
-              OPTION A — SELECT AN EXISTING ISSUE
-            </div>
-            <h2 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 800 }}>
-              Choose a common student situation
-            </h2>
-            <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>
-              Click any card to pre-fill it on the right, or click <strong>Solve Now</strong> to jump straight to your solution.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
-              {EXISTING_ISSUE_OPTIONS.map((opt) => {
-                const isSelected = selectedPresetId === opt.id
-                return (
-                  <div
-                    key={opt.id}
-                    style={{
-                      border: isSelected ? '1.5px solid var(--brand)' : '1px solid var(--border)',
-                      background: isSelected ? 'var(--brand-soft)' : 'var(--surface-muted)',
-                      borderRadius: 12,
-                      padding: 12,
-                      display: 'grid',
-                      gap: 7,
-                      alignContent: 'space-between',
-                    }}
-                  >
-                    <div>
-                      <span className="pill" style={{ background: '#fff', border: '1px solid var(--border)', fontSize: 10.5, marginBottom: 6 }}>
-                        {opt.category}
-                      </span>
-                      <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.3 }}>{opt.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>
-                        {opt.subtitle}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: 6, paddingTop: 4 }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        style={{ flex: 1, fontSize: 11.5 }}
-                        disabled={loading}
-                        onClick={() => {
-                          setSelectedPresetId(opt.id)
-                          setMessage(opt.text)
-                          setContext((prev) => ({ ...prev, student_type: opt.studentType }))
-                        }}
-                      >
-                        Fill Form
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        style={{ flex: 1, fontSize: 11.5 }}
-                        disabled={loading}
-                        onClick={() => handleQuickProceed(opt)}
-                      >
-                        Solve Now <ArrowRight size={12} />
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Option B: Describe the Issue in Your Own Words */}
+          {/* Option A: Describe the Issue in Your Own Words */}
           <div className="card-elevated" style={{ padding: 22 }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--brand)', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
               <MessageSquarePlus size={15} />
-              OPTION B — DESCRIBE YOUR ISSUE
+              OPTION A — DESCRIBE YOUR ISSUE
             </div>
             <h2 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 800 }}>
               Tell us what is happening
@@ -511,6 +442,75 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt, onO
                 {error}
               </div>
             )}
+          </div>
+
+          {/* Option B: Select from Existing Choices */}
+          <div className="card-elevated" style={{ padding: 22 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--teal)', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+              <ListChecks size={15} />
+              OPTION B — SELECT FROM EXISTING CHOICES
+            </div>
+            <h2 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 800 }}>
+              Choose a common student situation
+            </h2>
+            <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>
+              Click any card to pre-fill it on the left, or click <strong>Solve Now</strong> to jump straight to your solution.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+              {EXISTING_ISSUE_OPTIONS.map((opt) => {
+                const isSelected = selectedPresetId === opt.id
+                return (
+                  <div
+                    key={opt.id}
+                    style={{
+                      border: isSelected ? '1.5px solid var(--brand)' : '1px solid var(--border)',
+                      background: isSelected ? 'var(--brand-soft)' : 'var(--surface-muted)',
+                      borderRadius: 12,
+                      padding: 12,
+                      display: 'grid',
+                      gap: 7,
+                      alignContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <span className="pill" style={{ background: '#fff', border: '1px solid var(--border)', fontSize: 10.5, marginBottom: 6 }}>
+                        {opt.category}
+                      </span>
+                      <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.3 }}>{opt.title}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>
+                        {opt.subtitle}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6, paddingTop: 4 }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ flex: 1, fontSize: 11.5 }}
+                        disabled={loading}
+                        onClick={() => {
+                          setSelectedPresetId(opt.id)
+                          setMessage(opt.text)
+                          setContext((prev) => ({ ...prev, student_type: opt.studentType }))
+                        }}
+                      >
+                        Fill Form
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ flex: 1, fontSize: 11.5 }}
+                        disabled={loading}
+                        onClick={() => handleQuickProceed(opt)}
+                      >
+                        Solve Now <ArrowRight size={12} />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}
