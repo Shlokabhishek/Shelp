@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -190,9 +191,9 @@ def get_analytics():
     return compute_analytics()
 
 
-# Serve built frontend in production / single-port mode if dist exists
+# Serve built frontend in local single-port mode (skipped on Vercel multi-service deploys)
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
-if FRONTEND_DIST.exists():
+if not os.getenv("VERCEL") and FRONTEND_DIST.exists():
     assets_dir = FRONTEND_DIST / "assets"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")

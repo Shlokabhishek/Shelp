@@ -48,3 +48,23 @@ npm run dev
 ```powershell
 backend\.venv\Scripts\python.exe -m pytest backend\tests\test_triage.py -v
 ```
+
+### 5. Deploy on Vercel (Multi-Service Project)
+This repo includes [`vercel.json`](./vercel.json) configured with two Vercel Services:
+- `backend` (`root: "backend"`, `framework: "fastapi"`, `entrypoint: "main:app"`) — routed at `/api/(.*)`
+- `frontend` (`root: "frontend"`, `framework: "vite"`) — routed at `/(.*)`
+
+Set these Environment Variables in your Vercel Project Settings:
+- `LLM_API_KEY`
+- `LLM_BASE_URL` (e.g. `https://openrouter.ai/api/v1`)
+- `LLM_MODEL` (e.g. `openai/gpt-4o`)
+- `LLM_AUTH_MODE` (`bearer`)
+
+Run locally with Vercel Services:
+```powershell
+vercel dev
+```
+Deploy after logging in (`vercel login`):
+```powershell
+vercel --prod
+```
