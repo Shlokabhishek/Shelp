@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BarChart3, BookUser, Compass, Headset, Inbox, Settings2 } from 'lucide-react'
+import { BarChart3, BookUser, Compass, ExternalLink, Github, Headset, Inbox, Settings2 } from 'lucide-react'
 import { api } from './api'
 import { AgentWorkspace } from './components/AgentWorkspace'
 import { AnalyticsView } from './components/AnalyticsView'
@@ -82,14 +82,28 @@ export function App() {
             </button>
           </nav>
 
-          <button className="btn btn-secondary btn-sm" onClick={() => setSettingsOpen(true)}>
-            <span
-              className="pulse-dot"
-              style={{ background: health?.llm_configured ? '#10b981' : '#f59e0b' }}
-            />
-            <Settings2 size={14} />
-            AI Engine ({health?.llm_model || 'Hybrid'})
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a
+              href="https://github.com/Shlokabhishek/Shelp"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-secondary btn-sm"
+              style={{ textDecoration: 'none' }}
+              title="Open GitHub Repository"
+            >
+              <Github size={14} />
+              GitHub
+              <ExternalLink size={12} />
+            </a>
+            <button className="btn btn-secondary btn-sm" onClick={() => setSettingsOpen(true)}>
+              <span
+                className="pulse-dot"
+                style={{ background: health?.llm_configured ? '#10b981' : '#f59e0b' }}
+              />
+              <Settings2 size={14} />
+              AI Engine ({health?.llm_model || 'Hybrid'})
+            </button>
+          </div>
         </div>
       </header>
 
