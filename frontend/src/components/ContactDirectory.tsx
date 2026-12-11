@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Clock, Mail, MapPin, Phone, Search, UserCheck } from 'lucide-react'
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Mail,
+  Phone,
+  Search,
+  UserCheck,
+} from 'lucide-react'
 import type { DepartmentInfo } from '../types'
+import { getDeptIcon } from '../utils/deptIcon'
 
 interface Props {
   departments: DepartmentInfo[]
@@ -24,8 +33,17 @@ export function ContactDirectory({ departments, onSelectOfficeForHelp }: Props) 
   }, [departments, query])
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <div className="card-elevated" style={{ padding: 20 }}>
+    <div style={{ display: 'grid', gap: 20 }}>
+      <div
+        className="intake-card"
+        style={{
+          padding: '22px 24px',
+          background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.48) 100%)',
+          backdropFilter: 'blur(24px) saturate(190%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+          border: '1px solid rgba(255, 255, 255, 0.86)',
+        }}
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
           <div>
             <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em' }}>
@@ -36,10 +54,21 @@ export function ContactDirectory({ departments, onSelectOfficeForHelp }: Props) 
             </p>
           </div>
           <div style={{ position: 'relative', minWidth: 0, width: '100%', flex: '1 1 280px', maxWidth: 420 }}>
-            <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-subtle)' }} />
+            <Search
+              size={15}
+              style={{
+                position: 'absolute',
+                left: 13,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--brand)',
+                zIndex: 2,
+                pointerEvents: 'none',
+              }}
+            />
             <input
               className="input"
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 38, background: 'rgba(255, 255, 255, 0.76)' }}
               placeholder="Search HOD, bus pass, fee receipt, NOC, hall ticket..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -48,78 +77,124 @@ export function ContactDirectory({ departments, onSelectOfficeForHelp }: Props) 
         </div>
       </div>
 
-      <div className="dept-grid">
+      <div className="contact-grid">
         {filtered.map((d) => (
-          <div
-            key={d.id}
-            className="card-elevated"
-            style={{
-              padding: 18,
-              borderTop: `4px solid ${d.color}`,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
-          >
-            <div style={{ display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{d.name}</div>
-                <span className="mono" style={{ fontSize: 11, background: '#f1f5f9', padding: '2px 7px', borderRadius: 5, flexShrink: 0 }}>
-                  {d.queue_code}
-                </span>
-              </div>
+          <div key={d.id} className="contact-card">
+            <div className="contact-card-body">
+              <div className="contact-card-header">
+                <div className="contact-icon-tile">{getDeptIcon(d.id)}</div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 10px',
-                  borderRadius: 9,
-                  background: 'var(--brand-soft)',
-                  color: '#3730a3',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                }}
-              >
-                <UserCheck size={15} style={{ flexShrink: 0 }} />
-                <span>Who to contact: {d.primary_contact_role}</span>
+                <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                    <h2 style={{ margin: 0, fontSize: 17.5, fontWeight: 800, lineHeight: 1.25, letterSpacing: '-0.015em' }}>
+                      {d.name}
+                    </h2>
+                    <span
+                      className="mono"
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        background: 'var(--brand-soft)',
+                        color: 'var(--brand-dark)',
+                        border: '1px solid var(--brand-border)',
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {d.queue_code}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '6px 11px',
+                      borderRadius: 10,
+                      background: 'var(--brand-soft)',
+                      border: '1px solid var(--brand-border)',
+                      color: 'var(--brand-dark)',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      width: 'fit-content',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    <UserCheck size={14} style={{ flexShrink: 0 }} />
+                    <span>
+                      <strong>Who to contact:</strong> {d.primary_contact_role}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase', marginBottom: 5 }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: 'var(--text-subtle)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    marginBottom: 9,
+                  }}
+                >
                   Contact for these issues:
                 </div>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--text)', lineHeight: 1.55 }}>
+                <div style={{ display: 'grid', gap: 7 }}>
                   {(d.common_issues.length > 0 ? d.common_issues : d.capabilities).map((issue, idx) => (
-                    <li key={idx} style={{ marginBottom: 3 }}>{issue}</li>
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 9,
+                        fontSize: 13,
+                        color: 'var(--text)',
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      <CheckCircle2
+                        size={15}
+                        style={{ color: 'var(--brand)', flexShrink: 0, marginTop: 2 }}
+                      />
+                      <span>{issue}</span>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
             </div>
 
-            <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10, display: 'grid', gap: 6 }}>
-              <div style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--text-muted)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Mail size={13} /> <code className="mono">{d.contact_email}</code> • <Phone size={13} /> {d.phone}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <MapPin size={13} /> {d.location}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Clock size={13} /> {d.hours} (SLA: {d.default_sla_minutes}m)
-                </div>
+            <div className="contact-card-footer">
+              <div className="contact-meta-row">
+                <span className="contact-meta-item">
+                  <Mail size={14} color="var(--brand)" style={{ flexShrink: 0 }} />
+                  <code className="mono">{d.contact_email}</code>
+                </span>
+                <span className="contact-meta-divider" aria-hidden="true" />
+                <span className="contact-meta-item">
+                  <Phone size={14} color="var(--brand)" style={{ flexShrink: 0 }} />
+                  <span>{d.phone}</span>
+                </span>
+                <span className="contact-meta-divider" aria-hidden="true" />
+                <span className="contact-meta-item">
+                  <Clock size={14} color="var(--brand)" style={{ flexShrink: 0 }} />
+                  <span>
+                    {d.hours} (SLA: {d.default_sla_minutes}m)
+                  </span>
+                </span>
               </div>
 
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ marginTop: 4, width: '100%' }}
+                className="btn btn-primary"
+                style={{ width: '100%', padding: '11px 18px', fontSize: 13.5 }}
                 onClick={() => onSelectOfficeForHelp(d)}
               >
                 Raise Issue for {d.primary_contact_role.split('/')[0].trim()}
-                <ArrowRight size={13} />
+                <ArrowRight size={15} />
               </button>
             </div>
           </div>
