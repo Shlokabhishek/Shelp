@@ -12,15 +12,15 @@ import type { AnalyticsSummary, DepartmentInfo, HealthInfo, TicketRecord } from 
 
 type Tab = 'student' | 'directory' | 'agent' | 'analytics'
 
-const TAB_PATHS: Record<Tab, string> = {
-  student: '/home',
-  directory: '/contacts',
-  agent: '/triage-queue',
-  analytics: '/routing-intelligence',
+const TAB_HASHES: Record<Tab, string> = {
+  student: '#/home',
+  directory: '#/contacts',
+  agent: '#/triage-queue',
+  analytics: '#/routing-intelligence',
 }
 
-function tabFromPath(pathname: string): Tab {
-  const clean = pathname.replace(/\/+$/, '') || '/'
+function tabFromHash(hash: string): Tab {
+  const clean = hash.replace(/^#/, '').replace(/\/+$/, '') || '/home'
   if (clean === '/contacts') return 'directory'
   if (clean === '/triage-queue') return 'agent'
   if (clean === '/routing-intelligence') return 'analytics'
@@ -28,7 +28,7 @@ function tabFromPath(pathname: string): Tab {
 }
 
 export function App() {
-  const [tab, setTab] = useState<Tab>(() => tabFromPath(window.location.pathname))
+  const [tab, setTab] = useState<Tab>(() => tabFromHash(window.location.hash))
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [departments, setDepartments] = useState<DepartmentInfo[]>([])
   const [tickets, setTickets] = useState<TicketRecord[]>([])
@@ -58,16 +58,16 @@ export function App() {
   }, [refreshAll])
 
   useEffect(() => {
-    const targetPath = TAB_PATHS[tab]
-    if (window.location.pathname === '/' || !Object.values(TAB_PATHS).includes(window.location.pathname)) {
-      window.history.replaceState({ tab }, '', targetPath)
+    const targetHash = TAB_HASHES[tab]
+    if (!window.location.hash || !Object.values(TAB_HASHES).includes(window.location.hash)) {
+      window.history.replaceState(null, '', `/${targetHash}`)
     }
 
-    const onPopState = () => {
-      setTab(tabFromPath(window.location.pathname))
+    const onHashChange = () => {
+      setTab(tabFromHash(window.location.hash))
     }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
   useEffect(() => {
@@ -79,9 +79,9 @@ export function App() {
 
   const navigateToTab = useCallback(
     (nextTab: Tab) => {
-      const nextPath = TAB_PATHS[nextTab]
-      if (window.location.pathname !== nextPath) {
-        window.history.pushState({ tab: nextTab }, '', nextPath)
+      const nextHash = TAB_HASHES[nextTab]
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash
       }
       setTab(nextTab)
     },
