@@ -1,1 +1,1 @@
-"""Student_Help ai Backend Package."""
+"""Solace Backend Package."""

@@ -1,4 +1,4 @@
-"""Pydantic v2 data models for Student_Help ai."""
+"""Pydantic v2 data models for Solace."""
 
 from __future__ import annotations
 

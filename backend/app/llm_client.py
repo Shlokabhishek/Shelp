@@ -44,7 +44,7 @@ def _build_system_prompt() -> str:
         f"- {d.id}: {d.name} ({d.queue_code}) | Who to contact: {d.primary_contact_role} — {d.tagline}"
         for d in DEPARTMENTS.values()
     )
-    return f"""You are Student_Help ai, an expert university student support triage and routing engine.
+    return f"""You are Solace, an expert university student support triage and routing engine.
 Your job is to classify a student's free-text inquiry, detect safety/crisis risk, assign priority, extract structured entities, and return STRICT JSON.
 
 Available Campus Support Departments (use exact `department_id` values):

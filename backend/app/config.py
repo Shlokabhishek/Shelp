@@ -42,7 +42,7 @@ class Settings:
     llm_model: str = os.getenv("LLM_MODEL", "openai/gpt-4o").strip()
     llm_auth_mode: str = os.getenv("LLM_AUTH_MODE", "bearer").strip().lower()
     llm_http_referer: str = _default_http_referer()
-    llm_app_title: str = os.getenv("LLM_APP_TITLE", "Student_Help ai").strip()
+    llm_app_title: str = os.getenv("LLM_APP_TITLE", "Solace").strip()
     llm_timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
     database_path: str = _default_database_path()
 

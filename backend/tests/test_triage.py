@@ -1,4 +1,4 @@
-"""Comprehensive API and AI Triage Engine tests for Student_Help ai."""
+"""Comprehensive API and AI Triage Engine tests for Solace."""
 
 from __future__ import annotations
 

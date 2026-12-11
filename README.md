@@ -1,9 +1,9 @@
-# Student_Help ai — Student Support Triage & Routing Platform
+# Solace — Student Support Triage & Routing Platform
 
 **Problem Statement:** *01 Student Triage & Routing — Help students reach the right support quickly.*  
 **GitHub Repository:** [https://github.com/Shlokabhishek/Shelp](https://github.com/Shlokabhishek/Shelp)
 
-Student_Help ai is a full-stack intelligent campus triage and routing platform that eliminates ticket ping-ponging across university support offices, enforces immediate safety & mental health crisis guardrails, resolves common issues in under 2 minutes via self-service deflection playbooks, and equips support agents with zero-repeat structured handoff briefs.
+Solace is a full-stack intelligent campus triage and routing platform that eliminates ticket ping-ponging across university support offices, enforces immediate safety & mental health crisis guardrails, resolves common issues in under 2 minutes via self-service deflection playbooks, and equips support agents with zero-repeat structured handoff briefs.
 
 ## Key Capabilities
 

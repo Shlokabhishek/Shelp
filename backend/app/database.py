@@ -1,4 +1,4 @@
-"""SQLite persistence layer for Student_Help ai tickets and audit events."""
+"""SQLite persistence layer for Solace tickets and audit events."""
 
 from __future__ import annotations
 

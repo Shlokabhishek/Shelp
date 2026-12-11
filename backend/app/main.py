@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for Student_Help ai — Student Support Triage & Routing Platform."""
+"""FastAPI entrypoint for Solace — Student Support Triage & Routing Platform."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="Student_Help ai",
+    title="Solace",
     description="Intelligent Student Support Triage & Routing Platform",
     version="1.0.0",
     lifespan=lifespan,
@@ -70,7 +70,7 @@ app.add_middleware(
 def health_check():
     return {
         "status": "ok",
-        "service": "Student_Help ai",
+        "service": "Solace",
         "llm_configured": bool(settings.llm_api_key),
         "llm_model": settings.llm_model,
         "llm_base_url": settings.llm_base_url,

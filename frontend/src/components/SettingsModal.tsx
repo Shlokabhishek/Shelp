@@ -65,7 +65,7 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
       <div className="card-elevated" style={{ width: '100%', maxWidth: 560, padding: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <KeyRound size={20} color="#4f46e5" />
+            <KeyRound size={20} color="var(--brand)" />
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>AI Engine & API Diagnostics</h2>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close settings">
@@ -74,7 +74,7 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
         </div>
 
         <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          Student_Help ai pairs an external LLM (ZhipuAI GLM-4, Z.AI, or any OpenAI-compatible API) with a deterministic
+          Solace pairs an external LLM (ZhipuAI GLM-4, Z.AI, or any OpenAI-compatible API) with a deterministic
           <strong> Hybrid Local NLP & Crisis Guardrail Engine</strong>. If the upstream API key fails or times out,
           student triage continues uninterrupted.
         </p>
