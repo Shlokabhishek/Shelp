@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, CheckCircle2, FileText, RefreshCw, Search, ShieldAlert, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Check, CheckCircle2, FileText, Inbox, RefreshCw, Search, ShieldAlert, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { api } from '../api'
 import type { DepartmentInfo, PriorityLevel, TicketRecord, TicketStatus } from '../types'
 
@@ -7,6 +7,19 @@ interface Props {
   tickets: TicketRecord[]
   departments: DepartmentInfo[]
   onRefresh: () => void
+}
+
+function formatStatus(status: string): string {
+  if (!status) return ''
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+}
+
+function formatDuration(minutes: number): string {
+  if (minutes >= 60) {
+    const hrs = Math.round((minutes / 60) * 10) / 10
+    return `${hrs} h`
+  }
+  return `${minutes} min`
 }
 
 export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
@@ -39,7 +52,10 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
     })
   }, [tickets, deptFilter, prioFilter, statusFilter, search])
 
-  const selected = filtered.find((t) => t.id === selectedId) || filtered[0] || null
+  const activeTickets = useMemo(() => filtered.filter((t) => t.status !== 'resolved'), [filtered])
+  const resolvedTickets = useMemo(() => filtered.filter((t) => t.status === 'resolved'), [filtered])
+
+  const selected = filtered.find((t) => t.id === selectedId) || activeTickets[0] || resolvedTickets[0] || null
 
   async function applyAction(payload: {
     override_department_id?: string
@@ -64,12 +80,23 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {/* Filter Toolbar */}
-      <div className="card" style={{ padding: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+      <div className="agent-toolbar" style={{ padding: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-subtle)' }} />
+          <Search
+            size={15}
+            style={{
+              position: 'absolute',
+              left: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--brand)',
+              zIndex: 2,
+              pointerEvents: 'none',
+            }}
+          />
           <input
             className="input"
-            style={{ paddingLeft: 34 }}
+            style={{ paddingLeft: 36 }}
             placeholder="Search ticket #, student, keyword..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -96,142 +123,219 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
           <option value="deflected">Deflected</option>
           <option value="resolved">Resolved</option>
         </select>
-        <button className="btn btn-secondary btn-sm" onClick={onRefresh}>
-          <RefreshCw size={14} /> Refresh
+        <button
+          type="button"
+          className="glass-icon-btn"
+          onClick={onRefresh}
+          aria-label="Refresh tickets"
+          title="Refresh tickets"
+        >
+          <RefreshCw size={15} />
         </button>
       </div>
 
       {/* Master-Detail Split */}
       <div className="two-col-agent">
-        {/* Ticket Queue List */}
-        <div className="card" style={{ padding: 10, maxHeight: '72vh', overflowY: 'auto', display: 'grid', gap: 8 }}>
-          {filtered.length === 0 ? (
-            <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-subtle)', fontSize: 13.5 }}>
-              No tickets match your filters.
+        {/* Ticket Queue List (Active / Unresolved only) */}
+        <div className="agent-queue-col">
+          <div className="agent-queue-panel">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '18px 18px 12px', flexShrink: 0 }}>
+              <Inbox size={18} color="var(--brand)" />
+              <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 800 }}>Active Queue</h3>
+              <span
+                className="mono"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  background: 'var(--brand-soft)',
+                  color: 'var(--brand-dark)',
+                  border: '1px solid var(--brand-border)',
+                  padding: '2px 9px',
+                  borderRadius: 999,
+                }}
+              >
+                {activeTickets.length}
+              </span>
             </div>
-          ) : (
-            filtered.map((t) => {
-              const active = selected?.id === t.id
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSelectedId(t.id)}
-                  style={{
-                    textAlign: 'left',
-                    width: '100%',
-                    border: active ? '1.5px solid var(--brand)' : '1px solid var(--border)',
-                    background: active ? 'var(--brand-soft)' : '#fff',
-                    borderRadius: 11,
-                    padding: 12,
-                    cursor: 'pointer',
-                    display: 'grid',
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span className="mono" style={{ fontSize: 11.5, fontWeight: 700 }}>{t.ticket_number}</span>
-                      <span className={`pill prio-${t.priority}`} style={{ padding: '1px 7px', fontSize: 11 }}>{t.priority}</span>
-                      <span className={`pill status-${t.status}`} style={{ padding: '1px 7px', fontSize: 11 }}>{t.status}</span>
-                    </div>
-                    <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>
-                      {Math.round(t.confidence * 100)}%
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.35 }}>
-                    {t.summary}
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-subtle)' }}>
-                    <span>{t.primary_department_name}</span>
-                    <span>{t.student_context.student_name || 'Student'}</span>
-                  </div>
-                </button>
-              )
-            })
-          )}
+            <div className="agent-queue-list custom-scrollbar" style={{ padding: '2px 14px 14px' }}>
+              {activeTickets.length === 0 ? (
+                <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-subtle)', fontSize: 13.5 }}>
+                  No active tickets match your filters.
+                </div>
+              ) : (
+                activeTickets.map((t) => {
+                  const active = selected?.id === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedId(t.id)}
+                      className={`ticket-item ${active ? 'active' : ''}`}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)' }}>
+                          {t.ticket_number}
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: 'var(--brand-dark)',
+                              background: 'var(--brand-soft)',
+                              border: '1px solid var(--brand-border)',
+                              padding: '1px 7px',
+                              borderRadius: 999,
+                            }}
+                          >
+                            {Math.round(t.confidence * 100)}%
+                          </span>
+                          <span className={`pill prio-${t.priority}`} style={{ padding: '1px 7px', fontSize: 11 }}>
+                            {t.priority}
+                          </span>
+                          <span className={`pill status-${t.status}`} style={{ padding: '1px 8px', fontSize: 11 }}>
+                            {formatStatus(t.status)}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.4 }}>
+                        {t.summary}
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--text-subtle)' }}>
+                        <span>{t.primary_department_name}</span>
+                        <span style={{ flexShrink: 0 }}>{t.student_context.student_name || 'Student'}</span>
+                      </div>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Selected Ticket Detail */}
         {selected ? (
-          <div className="card-elevated" style={{ padding: 22, display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                  <span className="mono" style={{ fontWeight: 700, fontSize: 13 }}>{selected.ticket_number}</span>
-                  <span className={`pill prio-${selected.priority}`}>{selected.priority} • {selected.sla_minutes}m SLA</span>
-                  <span className={`pill status-${selected.status}`}>{selected.status.toUpperCase()}</span>
+          <div className="agent-detail-panel" style={{ padding: 22, display: 'grid', gap: 16 }}>
+            <div style={{ display: 'grid', gap: 10 }}>
+              {/* Top Row: Ticket # on left, Tags on right */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <span className="mono" style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-subtle)' }}>
+                  {selected.ticket_number}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                  <span className={`pill prio-${selected.priority}`}>
+                    {selected.priority} • {formatDuration(selected.sla_minutes)}
+                  </span>
+                  <span className={`pill status-${selected.status}`}>{formatStatus(selected.status)}</span>
                   {selected.crisis.triggered && (
                     <span className="pill" style={{ background: '#be123c', color: '#fff' }}>
                       <ShieldAlert size={12} /> Crisis Protocol
                     </span>
                   )}
                 </div>
-                <h2 style={{ margin: 0, fontSize: 18.5, fontWeight: 800 }}>{selected.summary}</h2>
-                <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginTop: 4 }}>
-                  Student: <strong>{selected.student_context.student_name}</strong> ({selected.student_context.student_id || 'ID N/A'},{' '}
-                  {selected.student_context.student_type}) • Queue <code className="mono">{selected.primary_queue_code}</code>
-                </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  disabled={saving}
-                  onClick={() => applyAction({ was_routing_accurate: true })}
-                  title="Confirm AI routing was accurate"
-                >
-                  <ThumbsUp size={14} color="#059669" /> Accurate
-                </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  disabled={saving}
-                  onClick={() => applyAction({ was_routing_accurate: false })}
-                  title="Flag routing mismatch"
-                >
-                  <ThumbsDown size={14} color="#e11d48" /> Mismatch
-                </button>
+              {/* Title & Student Meta + Icon-only Feedback on right */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.35 }}>
+                    {selected.summary.endsWith('...')
+                      ? `${selected.primary_department_name}: ${selected.student_message}`
+                      : selected.summary}
+                  </h2>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginTop: 6 }}>
+                    Student: <strong>{selected.student_context.student_name || 'Student'}</strong> (
+                    {selected.student_context.student_id || 'ID N/A'}, {selected.student_context.student_type}) • Queue{' '}
+                    <code className="mono">{selected.primary_queue_code}</code>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    className="glass-icon-btn"
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderColor: selected.was_routing_accurate === true ? '#10b981' : undefined,
+                      background: selected.was_routing_accurate === true ? '#ecfdf5' : undefined,
+                    }}
+                    disabled={saving}
+                    onClick={() => applyAction({ was_routing_accurate: true })}
+                    aria-label="Mark routing accurate"
+                    title="Routing is accurate"
+                  >
+                    <ThumbsUp size={15} color="#059669" />
+                  </button>
+                  <button
+                    type="button"
+                    className="glass-icon-btn"
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderColor: selected.was_routing_accurate === false ? '#e11d48' : undefined,
+                      background: selected.was_routing_accurate === false ? '#fff1f2' : undefined,
+                    }}
+                    disabled={saving}
+                    onClick={() => applyAction({ was_routing_accurate: false })}
+                    aria-label="Flag routing mismatch"
+                    title="Flag routing mismatch"
+                  >
+                    <ThumbsDown size={15} color="#e11d48" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)', borderRadius: 10, padding: 13 }}>
+            <div style={{ background: 'rgba(248, 250, 252, 0.72)', border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
               <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase', marginBottom: 5 }}>
                 Original Student Inquiry
               </div>
               <div style={{ fontSize: 13.5, lineHeight: 1.55 }}>{selected.student_message}</div>
             </div>
 
-            <div style={{ background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 10, padding: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, color: '#3730a3', marginBottom: 8 }}>
-                <FileText size={15} /> AI Agent Handoff Brief (Zero-Repeat Context)
+            <div style={{ background: 'rgba(224, 242, 254, 0.65)', border: '1px solid var(--brand-border)', borderRadius: 12, padding: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, color: 'var(--brand-dark)', marginBottom: 8 }}>
+                <FileText size={15} /> Case Summary & Context
               </div>
-              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#1e1b4b', lineHeight: 1.55 }}>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text)', lineHeight: 1.55 }}>
                 {selected.agent_handoff_brief.map((b, i) => (
                   <li key={i} style={{ marginBottom: 3 }}>{b}</li>
                 ))}
               </ul>
-              <div style={{ marginTop: 8, fontSize: 12, color: '#4338ca' }}>
+              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--brand-dark)' }}>
                 <strong>Rationale:</strong> {selected.routing_rationale}
               </div>
             </div>
 
-            {/* Human-in-the-Loop Re-route & Workflow Controls */}
+            {/* Department Routing & Status Controls */}
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14, display: 'grid', gap: 12 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700 }}>Human-in-the-Loop Routing & Resolution</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 150px', gap: 10 }}>
-                <select className="select" value={overrideDept} onChange={(e) => setOverrideDept(e.target.value)}>
-                  <option value="">Keep Department ({selected.primary_department_name})</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>Re-route → {d.name}</option>
-                  ))}
-                </select>
-                <select className="select" value={overridePrio} onChange={(e) => setOverridePrio(e.target.value as PriorityLevel | '')}>
-                  <option value="">Keep ({selected.priority})</option>
-                  <option value="P1">P1 (15m)</option>
-                  <option value="P2">P2 (2h)</option>
-                  <option value="P3">P3 (24h)</option>
-                  <option value="P4">P4 (72h)</option>
-                </select>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>Department Routing & Status</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 165px', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 4 }}>
+                    Department
+                  </label>
+                  <select className="select" value={overrideDept} onChange={(e) => setOverrideDept(e.target.value)}>
+                    <option value="">Keep Department ({selected.primary_department_name})</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>Re-route → {d.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 4 }}>
+                    Priority
+                  </label>
+                  <select className="select" value={overridePrio} onChange={(e) => setOverridePrio(e.target.value as PriorityLevel | '')}>
+                    <option value="">Keep ({selected.priority})</option>
+                    <option value="P1">P1 (15 min)</option>
+                    <option value="P2">P2 (2 h)</option>
+                    <option value="P3">P3 (24 h)</option>
+                    <option value="P4">P4 (72 h)</option>
+                  </select>
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
@@ -259,10 +363,10 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
                   <CheckCircle2 size={14} /> Mark Resolved
                 </button>
                 <button className="btn btn-secondary btn-sm" disabled={saving} onClick={() => applyAction({ status: 'escalated' })}>
-                  Escalate to Lead
+                  Escalate Ticket
                 </button>
                 <button className="btn btn-secondary btn-sm" disabled={saving} onClick={() => applyAction({ status: 'deflected' })}>
-                  Mark Self-Service Deflected
+                  Resolved via Self-Service
                 </button>
               </div>
               {selected.agent_notes.length > 0 && (
@@ -278,6 +382,91 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
             </div>
           </div>
         ) : null}
+      </div>
+
+      {/* Bottom Panel: Resolved Issues */}
+      <div className="agent-resolved-panel" style={{ padding: 20, display: 'grid', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <CheckCircle2 size={18} color="#059669" />
+            <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 800 }}>Resolved Issues</h3>
+            <span
+              className="mono"
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                background: 'var(--emerald-soft)',
+                color: '#065f46',
+                border: '1px solid #a7f3d0',
+                padding: '2px 9px',
+                borderRadius: 999,
+              }}
+            >
+              {resolvedTickets.length}
+            </span>
+          </div>
+          <span style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
+            Click any resolved ticket to inspect its full details above.
+          </span>
+        </div>
+
+        {resolvedTickets.length === 0 ? (
+          <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--text-subtle)', fontSize: 13.5 }}>
+            No resolved tickets match your current filters.
+          </div>
+        ) : (
+          <div className="resolved-grid">
+            {resolvedTickets.map((t) => {
+              const active = selected?.id === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(t.id)
+                    document.querySelector('.main-scroll')?.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className={`ticket-item ${active ? 'active' : ''}`}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)' }}>
+                      {t.ticket_number}
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <span
+                        className="mono"
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: 'var(--brand-dark)',
+                          background: 'var(--brand-soft)',
+                          border: '1px solid var(--brand-border)',
+                          padding: '1px 7px',
+                          borderRadius: 999,
+                        }}
+                      >
+                        {Math.round(t.confidence * 100)}%
+                      </span>
+                      <span className={`pill prio-${t.priority}`} style={{ padding: '1px 7px', fontSize: 11 }}>
+                        {t.priority}
+                      </span>
+                      <span className={`pill status-${t.status}`} style={{ padding: '1px 8px', fontSize: 11 }}>
+                        {formatStatus(t.status)}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.4 }}>
+                    {t.summary}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--text-subtle)' }}>
+                    <span>{t.primary_department_name}</span>
+                    <span style={{ flexShrink: 0 }}>{t.student_context.student_name || 'Student'}</span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
