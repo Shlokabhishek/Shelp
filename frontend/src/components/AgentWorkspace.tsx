@@ -6,7 +6,8 @@ import type { DepartmentInfo, PriorityLevel, TicketRecord, TicketStatus } from '
 interface Props {
   tickets: TicketRecord[]
   departments: DepartmentInfo[]
-  onRefresh: () => void
+  onTicketUpdated?: (ticket: TicketRecord) => void
+  onRefresh: () => Promise<void> | void
 }
 
 function formatStatus(status: string): string {
@@ -22,7 +23,7 @@ function formatDuration(minutes: number): string {
   return `${minutes} min`
 }
 
-export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
+export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefresh }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(tickets[0]?.id || null)
   const [deptFilter, setDeptFilter] = useState('all')
   const [prioFilter, setPrioFilter] = useState('all')
@@ -32,6 +33,7 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
   const [overridePrio, setOverridePrio] = useState<PriorityLevel | ''>('')
   const [agentNote, setAgentNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     return tickets.filter((t) => {
@@ -66,12 +68,16 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
   }) {
     if (!selected || saving) return
     setSaving(true)
+    setActionError(null)
     try {
-      await api.feedback(selected.id, payload)
+      const updated = await api.feedback(selected.id, payload)
+      onTicketUpdated?.(updated)
       setAgentNote('')
       setOverrideDept('')
       setOverridePrio('')
-      onRefresh()
+      await onRefresh()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err))
     } finally {
       setSaving(false)
     }
@@ -258,12 +264,15 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
                     style={{
                       width: 34,
                       height: 34,
+                      borderWidth: selected.was_routing_accurate === true ? 1.5 : 1,
                       borderColor: selected.was_routing_accurate === true ? '#10b981' : undefined,
-                      background: selected.was_routing_accurate === true ? '#ecfdf5' : undefined,
+                      background: selected.was_routing_accurate === true ? '#d1fae5' : undefined,
+                      boxShadow: selected.was_routing_accurate === true ? '0 0 0 2px rgba(16, 185, 129, 0.18)' : undefined,
                     }}
                     disabled={saving}
                     onClick={() => applyAction({ was_routing_accurate: true })}
                     aria-label="Mark routing accurate"
+                    aria-pressed={selected.was_routing_accurate === true}
                     title="Routing is accurate"
                   >
                     <ThumbsUp size={15} color="#059669" />
@@ -274,18 +283,26 @@ export function AgentWorkspace({ tickets, departments, onRefresh }: Props) {
                     style={{
                       width: 34,
                       height: 34,
+                      borderWidth: selected.was_routing_accurate === false ? 1.5 : 1,
                       borderColor: selected.was_routing_accurate === false ? '#e11d48' : undefined,
-                      background: selected.was_routing_accurate === false ? '#fff1f2' : undefined,
+                      background: selected.was_routing_accurate === false ? '#ffe4e6' : undefined,
+                      boxShadow: selected.was_routing_accurate === false ? '0 0 0 2px rgba(225, 29, 72, 0.18)' : undefined,
                     }}
                     disabled={saving}
                     onClick={() => applyAction({ was_routing_accurate: false })}
                     aria-label="Flag routing mismatch"
+                    aria-pressed={selected.was_routing_accurate === false}
                     title="Flag routing mismatch"
                   >
                     <ThumbsDown size={15} color="#e11d48" />
                   </button>
                 </div>
               </div>
+              {actionError && (
+                <div style={{ marginTop: 8, fontSize: 12, color: '#be123c', fontWeight: 600 }}>
+                  Failed to save action: {actionError}
+                </div>
+              )}
             </div>
 
             <div style={{ background: 'rgba(248, 250, 252, 0.72)', border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>

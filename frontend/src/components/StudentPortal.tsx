@@ -36,6 +36,7 @@ function formatDuration(minutes: number): string {
 interface Props {
   tickets?: TicketRecord[]
   departments: DepartmentInfo[]
+  onTicketCreated?: (ticket: TicketRecord) => void
   onTicketUpdated: () => void
   prefillPrompt?: { text: string; key: number } | null
   onOpenDirectory?: () => void
@@ -185,21 +186,21 @@ function departmentToPresetGroup(deptId: string): PresetGroup {
 }
 
 function ticketToPresetOption(t: TicketRecord): PresetOption {
-  const cleanMsg = t.student_message.trim()
-  const title = cleanMsg.length > 54 ? `${cleanMsg.slice(0, 51)}...` : cleanMsg
-  const subtitle = cleanMsg.length > 105 ? `${cleanMsg.slice(0, 102)}...` : `Routed to ${t.primary_department_name}.`
+  const cleanMsg = t.student_message.replace(/\s+/g, ' ').trim()
+  const title = cleanMsg.length > 34 ? `${cleanMsg.slice(0, 31)}...` : cleanMsg
+  const subtitle = cleanMsg.length > 68 ? `${cleanMsg.slice(0, 65)}...` : `Routed to ${t.primary_department_name}.`
   return {
     id: `ticket_${t.id}`,
     group: departmentToPresetGroup(t.primary_department_id),
-    category: `${t.ticket_number} • ${t.primary_department_name}`,
+    category: `${t.ticket_number} • ${t.priority}`,
     title,
     subtitle,
     studentType: t.student_context?.student_type || 'undergraduate',
-    text: cleanMsg,
+    text: t.student_message.trim(),
   }
 }
 
-export function StudentPortal({ tickets = [], departments, onTicketUpdated, prefillPrompt }: Props) {
+export function StudentPortal({ tickets = [], departments, onTicketCreated, onTicketUpdated, prefillPrompt }: Props) {
   const [page, setPage] = useState<'intake' | 'solution'>('intake')
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null)
   const [presetGroup, setPresetGroup] = useState<'All' | PresetGroup>('All')
@@ -262,6 +263,7 @@ export function StudentPortal({ tickets = [], departments, onTicketUpdated, pref
     try {
       const res = await api.triage(textToSend.trim(), ctxToSend, useLlm)
       setTicket(res)
+      onTicketCreated?.(res)
       setCheckedSteps({})
       setCopiedEmail(false)
       setPage('solution')
@@ -295,6 +297,7 @@ export function StudentPortal({ tickets = [], departments, onTicketUpdated, pref
     try {
       const updated = await api.clarify(ticket.id, answer.trim(), optionId, useLlm)
       setTicket(updated)
+      onTicketCreated?.(updated)
       setClarifyAnswer('')
       onTicketUpdated()
     } catch (err) {
@@ -518,11 +521,47 @@ export function StudentPortal({ tickets = [], departments, onTicketUpdated, pref
                 return (
                   <div key={opt.id} className={`preset-card ${isSelected ? 'selected' : ''}`}>
                     <div>
-                      <span className="pill" style={{ background: '#fff', border: '1px solid var(--border)', fontSize: 10.5, padding: '2px 8px', marginBottom: 7 }}>
+                      <span
+                        className="pill"
+                        style={{
+                          background: '#fff',
+                          border: '1px solid var(--border)',
+                          fontSize: 10.5,
+                          padding: '2px 8px',
+                          marginBottom: 7,
+                          whiteSpace: 'nowrap',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         {opt.category}
                       </span>
-                      <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.35 }}>{opt.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.45 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 13.5,
+                          lineHeight: 1.35,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                        title={opt.title}
+                      >
+                        {opt.title}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--text-muted)',
+                          marginTop: 5,
+                          lineHeight: 1.45,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
                         {opt.subtitle}
                       </div>
                     </div>

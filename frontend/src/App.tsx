@@ -37,20 +37,33 @@ export function App() {
   const [prefillPrompt, setPrefillPrompt] = useState<{ text: string; key: number } | null>(null)
 
   const refreshAll = useCallback(async () => {
-    try {
-      const [h, d, t, a] = await Promise.all([
-        api.health(),
-        api.departments(),
-        api.tickets(),
-        api.analytics(),
-      ])
-      setHealth(h)
-      setDepartments(d)
-      setTickets(t)
-      setAnalytics(a)
-    } catch (err) {
-      console.error('Failed to load Solace data:', err)
-    }
+    const [h, d, t, a] = await Promise.allSettled([
+      api.health(),
+      api.departments(),
+      api.tickets(),
+      api.analytics(),
+    ])
+    if (h.status === 'fulfilled') setHealth(h.value)
+    else console.error('Failed to load health:', h.reason)
+
+    if (d.status === 'fulfilled') setDepartments(d.value)
+    else console.error('Failed to load departments:', d.reason)
+
+    if (t.status === 'fulfilled') setTickets(t.value)
+    else console.error('Failed to load tickets:', t.reason)
+
+    if (a.status === 'fulfilled') setAnalytics(a.value)
+    else console.error('Failed to load analytics:', a.reason)
+  }, [])
+
+  const upsertTicket = useCallback((saved: TicketRecord) => {
+    setTickets((prev) => {
+      const idx = prev.findIndex((item) => item.id === saved.id)
+      if (idx === -1) return [saved, ...prev]
+      const next = [...prev]
+      next[idx] = saved
+      return next
+    })
   }, [])
 
   useEffect(() => {
@@ -84,8 +97,9 @@ export function App() {
         window.location.hash = nextHash
       }
       setTab(nextTab)
+      refreshAll()
     },
-    []
+    [refreshAll]
   )
 
   const openQueueCount = tickets.filter((t) => t.status !== 'resolved' && t.status !== 'deflected').length
@@ -154,6 +168,7 @@ export function App() {
             <StudentPortal
               tickets={tickets}
               departments={departments}
+              onTicketCreated={upsertTicket}
               onTicketUpdated={refreshAll}
               prefillPrompt={prefillPrompt}
               onOpenDirectory={() => navigateToTab('directory')}
@@ -172,7 +187,14 @@ export function App() {
               }}
             />
           )}
-          {tab === 'agent' && <AgentWorkspace tickets={tickets} departments={departments} onRefresh={refreshAll} />}
+          {tab === 'agent' && (
+            <AgentWorkspace
+              tickets={tickets}
+              departments={departments}
+              onTicketUpdated={upsertTicket}
+              onRefresh={refreshAll}
+            />
+          )}
           {tab === 'analytics' && <AnalyticsView analytics={analytics} departments={departments} />}
         </main>
       </div>
