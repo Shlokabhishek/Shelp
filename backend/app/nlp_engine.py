@@ -408,26 +408,34 @@ def run_local_hybrid_triage(
     entity_summary = ", ".join(f"{e.kind}: {e.value}" for e in entities[:4]) or "None extracted"
     signals_txt = ", ".join(primary.matched_signals) if primary.matched_signals else "semantic similarity"
 
+    def _fmt_time(mins: int) -> str:
+        if mins >= 60 and mins % 60 == 0:
+            hrs = mins // 60
+            return f"{hrs} hour" if hrs == 1 else f"{hrs} hours"
+        return f"{mins} mins"
+
+    sla_text = _fmt_time(sla_minutes)
+
     if crisis.severity == "immediate_crisis":
         summary = f"URGENT SAFETY/CRISIS TRIAGE: Immediate outreach via {dept_def.name}"
         student_response = (
             f"I want to make sure you get safe, immediate support right now. I have prioritized your request as "
-            f"{priority} (response target: {sla_minutes} minutes) with {dept_def.name} ({dept_def.phone}). "
+            f"{priority} (target response: {sla_text}) with {dept_def.name} ({dept_def.phone}). "
             f"Please also use the 24/7 confidential hotlines shown above if you want to speak with someone immediately."
         )
     elif clarification.needed:
         summary = f"Provisional triage to {dept_def.name} (awaiting 1-click clarification)"
         student_response = (
-            f"I have tentatively matched your request to **{dept_def.name}** ({int(primary.score * 100)}% confidence). "
+            f"I have tentatively matched your request to {dept_def.name} ({int(primary.score * 100)}% confidence). "
             f"Answer the quick question below so I can lock in the exact team and speed up your resolution."
         )
     else:
-        co_route_note = f" (co-routed with {', '.join(secondary_names)})" if secondary_names else ""
+        co_route_note = f" (also shared with {', '.join(secondary_names)})" if secondary_names else ""
         pb_note = f" While an agent picks this up, you can try the {playbook.estimated_minutes}-minute self-service steps below." if playbook else ""
         summary = f"{dept_def.name}: " + (text.strip()[:95] + ("..." if len(text.strip()) > 95 else ""))
         student_response = (
-            f"Got it—I've routed your request directly to **{dept_def.name}** (`{dept_def.queue_code}`){co_route_note} "
-            f"at priority **{priority}** (target response: **{sla_minutes} mins**).{pb_note}"
+            f"Got it—I've routed your request directly to {dept_def.name} ({dept_def.queue_code}){co_route_note} "
+            f"at priority {priority} (target response: {sla_text}).{pb_note}"
         )
 
     handoff_brief = [
@@ -500,81 +508,81 @@ def run_local_hybrid_triage(
 
     dept_step_tailored = {
         "academic_advising": [
-            "Calculate your current grade standing using the course syllabus weightings before midterms/drop deadlines.",
-            "Book a same-week retention advising slot and request peer tutoring / Supplemental Instruction for the course.",
-            "If financial strain or work hours are affecting study time, request a co-referral to Financial Aid for emergency grants or work-study.",
+            "Check your current grades against the course syllabus before any drop or exam deadlines.",
+            "Book an advising meeting this week and ask about free peer tutoring for the course.",
+            "If work hours or tuition stress are affecting your classes, ask your advisor to connect you with Financial Aid for grants or work-study.",
         ],
         "financial_aid": [
-            "Check Student Hub -> Financial Aid -> 'To-Do / Verification' for any missing signature or FAFSA document.",
-            "Ask Financial Aid to place a Pending Aid Deferment or review emergency micro-grant eligibility while aid posts.",
-            "Confirm with the Bursar that any non-payment drop hold is paused while your aid review is active.",
+            "Open Student Hub → Financial Aid → To-Do List and check if any FAFSA form or signature is missing.",
+            "Ask Financial Aid to place a temporary hold extension or check if you qualify for an emergency student grant while your aid is processed.",
+            "Confirm with the Bursar / Finance office that your classes will not be dropped while your aid is under review.",
         ],
         "bursar_billing": [
-            "Download an itemized tuition & fee statement from Student Hub -> Bursar Billing to verify exact charges.",
-            "Enroll in a tuition payment plan or request a temporary hold extension before the drop/late-fee cutoff.",
-            "Keep your payment receipt or pending-aid reference number saved in case Registrar clearance is required.",
+            "Open Student Hub → Bursar Billing and download your itemized fee statement to review the exact balance.",
+            "Set up a tuition payment plan or ask for a short hold extension before the late-fee or drop deadline.",
+            "Save your payment receipt or pending-aid reference number in case you need to show proof for course registration.",
         ],
         "it_helpdesk": [
-            "Capture a clear screenshot of the exact error code, Duo prompt, or Canvas course shell.",
-            "Follow the self-service recovery steps above first; if locked out near an exam, call (555) 019-4357 immediately.",
-            "Notify your course instructor with your ticket number if an online quiz/exam window is impacted.",
+            "Take a clear screenshot of the error message, Duo MFA prompt, or Canvas page.",
+            "Try the quick self-service recovery steps first; if you are locked out right before an exam, call (555) 019-4357 immediately.",
+            "Share your ticket number with your instructor if an online quiz or exam deadline is affected.",
         ],
         "housing_dining": [
-            "Take timestamped photos/videos of any leak, mold, heating, or lock issue right away.",
-            "Submit or reference your building/room number so 24/7 Facilities can dispatch an inspector or provide temporary housing.",
-            "If the issue affects health or habitability tonight, call the On-Call Residence Director at (555) 019-4663.",
+            "Take clear photos or a short video of the leak, mold, heating, or lock issue right away.",
+            "Share your building and room number so Facilities can send a technician or arrange temporary housing if needed.",
+            "If the room is unsafe or unlivable tonight, call the On-Call Residence Director at (555) 019-4663.",
         ],
         "international_office": [
-            "Verify your SEVIS record, passport expiration, and current I-20/DS-2019 dates in the ISSS Global Portal.",
-            "Upload any flight itinerary or offer letter so your DSO can prioritize urgent travel signatures or CPT/OPT review.",
-            "Do not drop below full-time credits or depart the U.S. without written DSO confirmation.",
+            "Check your SEVIS record, passport expiry date, and I-20 / DS-2019 dates in the ISSS Global Portal.",
+            "Upload your flight itinerary or job offer letter so your DSO can prioritize urgent travel signatures or CPT/OPT approval.",
+            "Do not drop below full-time credits or travel outside the country without written confirmation from your DSO.",
         ],
         "counseling_crisis": [
-            "If you are in immediate distress or unsafe, call or text 988 or Campus Crisis Line (555) 019-2470 (Press 1) right now.",
-            "Connect with a same-day walk-in or virtual triage clinician at the Student Wellness Pavilion (Suite 200).",
-            "Ask your clinician about temporary academic flexibility notes or Dean of Students care coordination if classes are impacted.",
+            "If you feel unsafe or in immediate distress, call or text 988 or the Campus Crisis Line at (555) 019-2470 (Press 1) right now.",
+            "Visit the Student Wellness Pavilion (Suite 200) for a same-day walk-in or virtual check-in with a counselor.",
+            "If this is affecting your classes or exams, ask your counselor to help coordinate temporary academic flexibility.",
         ],
         "campus_safety": [
-            "Move to a safe, well-lit public location or stay with a trusted friend/RA right now.",
-            "Call Campus Public Safety at (555) 019-9111 (or 911 for off-campus emergencies) if there is any active threat.",
-            "Preserve messages, screenshots, or incident details and ask for a confidential Title IX / Safety Advocate.",
+            "Move to a safe, well-lit public space or stay with a trusted friend or Resident Assistant right now.",
+            "Call Campus Public Safety at (555) 019-9111 (or 911 for emergencies) if there is any immediate danger.",
+            "Save any messages, screenshots, or details, and ask for a confidential Safety or Title IX Advocate.",
         ],
         "transport_office": [
-            "Check your assigned shuttle route number, boarding stop, and semester transport fee status in Student Hub.",
-            "If you need a new/replacement pass, use the Transport Portal playbook above to generate a temporary QR pass.",
-            "Report missed pickups, bus delays, or parking permits directly to the Transport Officer at (555) 019-8726.",
+            "Check your bus route number, boarding stop, and semester transport fee status in Student Hub.",
+            "Use the Transport Portal link above to generate a temporary QR bus pass if you need one right away.",
+            "Call the Transport Office at (555) 019-8726 to report missed pickups, delays, or parking permit issues.",
         ],
         "placement_cell": [
-            "Update your resume PDF and verify your CGPA / active backlogs on the Training & Placement Portal.",
-            "Prepare your company offer email or internship details to request an official NOC letter.",
-            "Contact your department T&P Coordinator or Placement Officer for drive eligibility or exam-clash rescheduling.",
+            "Make sure your latest resume PDF and current CGPA are updated on the Training & Placement Portal.",
+            "Keep your company offer email or internship details ready to request an official NOC letter.",
+            "Reach out to your department Placement Coordinator if you need help with drive eligibility or an exam clash.",
         ],
     }
 
     extra_steps = dept_step_tailored.get(
         primary.department_id,
         [
-            f"Check your Student Hub portal for any active holds or pending tasks tied to {dept_def.name}.",
-            f"Submit any supporting screenshots or course/account details using the prepared outreach email to {dept_def.contact_email}.",
-            "Confirm receipt and schedule a follow-up check if you do not hear back within the SLA window.",
+            f"Open Student Hub to check for any active holds or pending tasks linked to {dept_def.name}.",
+            f"Use the ready-to-send email below to share your screenshots or details with {dept_def.contact_email}.",
+            f"Confirm they received your message and follow up if you don't hear back within {sla_text}.",
         ],
     )
 
     action_plan = [
-        f"Note your ticket ({priority}, target response {sla_minutes} mins) assigned to {dept_def.name}.",
-        f"Keep these details ready before reaching out: {', '.join(documents_to_gather)}.",
+        f"Save your ticket number ({priority}, expected reply within {sla_text}) routed to {dept_def.name}.",
+        f"Keep these details handy before reaching out: {', '.join(documents_to_gather)}.",
         *(
-            [f"Try the {playbook.estimated_minutes}-minute self-service fix ('{playbook.title}') first to resolve it right away."]
+            [f"Try the {playbook.estimated_minutes}-minute self-service fix ({playbook.title}) first to see if it solves your issue right away."]
             if playbook
             else []
         ),
         *extra_steps,
         (
-            f"Also follow up with {', '.join(secondary_names)} using the same details so both teams stay aligned."
+            f"Also follow up with {', '.join(secondary_names)} using the same details so both offices stay coordinated."
             if secondary_names
             else f"Send the ready-to-use email below to {dept_def.contact_email} if you need to attach files or follow up directly."
         ),
-        f"If you do not get a response within {sla_minutes} mins, escalate to {dept_def.escalation_team} ({dept_def.phone}).",
+        f"If you don't receive a reply within {sla_text}, escalate to {dept_def.escalation_team} at {dept_def.phone}.",
     ]
     student_name = context.student_name or "[My Name]"
     student_id = context.student_id or "[My Student ID]"

@@ -22,6 +22,7 @@ from backend.app.main import app  # noqa: E402
 @pytest.fixture(autouse=True)
 def isolated_db(tmp_path):
     db_file = tmp_path / "unitriage_test.db"
+    settings.database_url = ""
     settings.database_path = str(db_file)
     yield
 

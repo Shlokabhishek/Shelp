@@ -608,7 +608,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: P
                   color: 'var(--text)',
                 }}
               >
-                {ticket.student_response}
+                {ticket.student_response.replace(/\*\*|`/g, '')}
               </div>
             </div>
 

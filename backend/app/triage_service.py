@@ -308,9 +308,14 @@ async def clarify_ticket(ticket_id: str, req: ClarifyRequest) -> TicketRecord | 
         updated.confidence = max(updated.confidence, 0.91)
         updated.status = "routed"
         updated.summary = f"{dept_def.name}: {existing.student_message[:80]}"
+        sla_txt = (
+            f"{updated.sla_minutes // 60} hours"
+            if updated.sla_minutes >= 60 and updated.sla_minutes % 60 == 0
+            else f"{updated.sla_minutes} mins"
+        )
         updated.student_response = (
-            f"Thanks for clarifying! Your request is now confirmed and routed to **{dept_def.name}** "
-            f"(`{dept_def.queue_code}`) at priority **{updated.priority}** (SLA: {updated.sla_minutes} mins)."
+            f"Thanks for clarifying! Your request is now confirmed and routed to {dept_def.name} "
+            f"({dept_def.queue_code}) at priority {updated.priority} (target response: {sla_txt})."
         )
 
     updated.id = existing.id

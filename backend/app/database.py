@@ -1,8 +1,7 @@
-"""SQLite persistence layer for Solace tickets and audit events."""
+"""Persistence layer for Solace tickets and audit events (Postgres via DATABASE_URL or SQLite fallback)."""
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -13,17 +12,52 @@ from .config import settings
 from .models import AnalyticsSummary, StudentContext, TicketRecord
 
 
+def _is_postgres() -> bool:
+    url = (settings.database_url or "").strip().lower()
+    return url.startswith("postgresql://") or url.startswith("postgres://")
+
+
+def _q(sql: str) -> str:
+    """Convert SQLite '?' placeholders to Postgres '%s' when using Postgres."""
+    return sql.replace("?", "%s") if _is_postgres() else sql
+
+
 @contextmanager
-def _get_conn() -> Iterator[sqlite3.Connection]:
-    db_path = Path(settings.database_path)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    try:
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
+def _get_conn() -> Iterator[Any]:
+    if _is_postgres():
+        import psycopg
+        from psycopg.rows import dict_row
+
+        dsn = settings.database_url.strip()
+        if dsn.startswith("postgres://"):
+            dsn = "postgresql://" + dsn[len("postgres://") :]
+        kwargs: dict[str, Any] = {
+            "row_factory": dict_row,
+            # Required for PgBouncer / Supabase transaction pooler (port 6543)
+            "prepare_threshold": None,
+        }
+        if "sslmode=" not in dsn and "localhost" not in dsn and "127.0.0.1" not in dsn:
+            kwargs["sslmode"] = "require"
+
+        conn = psycopg.connect(dsn, **kwargs)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        db_path = Path(settings.database_path)
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(db_path), check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
 
 
 def init_db() -> None:
@@ -52,48 +86,48 @@ def init_db() -> None:
 
 
 def save_ticket(ticket: TicketRecord) -> TicketRecord:
-    with _get_conn() as conn:
-        conn.execute(
-            """
-            INSERT INTO tickets (
-                id, ticket_number, created_at, updated_at,
-                primary_department_id, priority, status, confidence,
-                engine_used, was_overridden, was_routing_accurate, payload_json
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                updated_at = excluded.updated_at,
-                primary_department_id = excluded.primary_department_id,
-                priority = excluded.priority,
-                status = excluded.status,
-                confidence = excluded.confidence,
-                engine_used = excluded.engine_used,
-                was_overridden = excluded.was_overridden,
-                was_routing_accurate = excluded.was_routing_accurate,
-                payload_json = excluded.payload_json
-            """,
-            (
-                ticket.id,
-                ticket.ticket_number,
-                ticket.created_at,
-                ticket.updated_at,
-                ticket.primary_department_id,
-                ticket.priority,
-                ticket.status,
-                ticket.confidence,
-                ticket.engine_used,
-                1 if ticket.was_overridden else 0,
-                None if ticket.was_routing_accurate is None else (1 if ticket.was_routing_accurate else 0),
-                ticket.model_dump_json(),
-            ),
+    sql = _q(
+        """
+        INSERT INTO tickets (
+            id, ticket_number, created_at, updated_at,
+            primary_department_id, priority, status, confidence,
+            engine_used, was_overridden, was_routing_accurate, payload_json
         )
-        conn.commit()
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            updated_at = excluded.updated_at,
+            primary_department_id = excluded.primary_department_id,
+            priority = excluded.priority,
+            status = excluded.status,
+            confidence = excluded.confidence,
+            engine_used = excluded.engine_used,
+            was_overridden = excluded.was_overridden,
+            was_routing_accurate = excluded.was_routing_accurate,
+            payload_json = excluded.payload_json
+        """
+    )
+    params = (
+        ticket.id,
+        ticket.ticket_number,
+        ticket.created_at,
+        ticket.updated_at,
+        ticket.primary_department_id,
+        ticket.priority,
+        ticket.status,
+        ticket.confidence,
+        ticket.engine_used,
+        1 if ticket.was_overridden else 0,
+        None if ticket.was_routing_accurate is None else (1 if ticket.was_routing_accurate else 0),
+        ticket.model_dump_json(),
+    )
+    with _get_conn() as conn:
+        conn.execute(sql, params)
     return ticket
 
 
 def get_ticket(ticket_id: str) -> TicketRecord | None:
     with _get_conn() as conn:
-        row = conn.execute("SELECT payload_json FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+        row = conn.execute(_q("SELECT payload_json FROM tickets WHERE id = ?"), (ticket_id,)).fetchone()
         if not row:
             return None
         return TicketRecord.model_validate_json(row["payload_json"])
@@ -121,7 +155,7 @@ def list_tickets(
     params.append(limit)
 
     with _get_conn() as conn:
-        rows = conn.execute(query, params).fetchall()
+        rows = conn.execute(_q(query), tuple(params)).fetchall()
 
     tickets = [TicketRecord.model_validate_json(r["payload_json"]) for r in rows]
     if search and search.strip():
@@ -140,8 +174,11 @@ def list_tickets(
 
 def next_ticket_sequence() -> int:
     with _get_conn() as conn:
-        row = conn.execute("SELECT COUNT(*) AS cnt FROM tickets").fetchone()
-        return (row["cnt"] if row else 0) + 1001
+        row = conn.execute(
+            "SELECT COALESCE(MAX(CAST(SUBSTR(ticket_number, 4) AS INTEGER)), 1000) + 1 AS next_seq "
+            "FROM tickets WHERE ticket_number LIKE 'UT-%'"
+        ).fetchone()
+        return int(row["next_seq"]) if row else 1001
 
 
 def compute_analytics() -> AnalyticsSummary:
@@ -299,4 +336,8 @@ def seed_initial_tickets_if_empty(triage_fn: Any) -> None:
         ticket.sla_due_at = due
         ticket.status = desired_status  # type: ignore[assignment]
         ticket.was_routing_accurate = accurate
-        save_ticket(ticket)
+        try:
+            save_ticket(ticket)
+        except Exception:
+            # Ignore unique-number race if another serverless instance seeded concurrently
+            pass
