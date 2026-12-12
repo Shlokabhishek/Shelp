@@ -13,6 +13,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const targetUrl = url.startsWith('http') ? url : `${API_BASE}${url}`
   const res = await fetch(targetUrl, {
+    cache: 'no-store',
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
   })
