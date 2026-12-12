@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .catalog import DEPARTMENTS
 from .config import ROOT_DIR, settings
-from .database import compute_analytics, get_ticket, init_db, list_tickets, seed_initial_tickets_if_empty
+from .database import _is_postgres, compute_analytics, get_ticket, init_db, list_tickets, seed_initial_tickets_if_empty
 from .llm_client import test_llm_connection
 from .models import (
     AnalyticsSummary,
@@ -37,16 +37,19 @@ from .triage_service import (
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
-    seed_initial_tickets_if_empty(
-        lambda msg, ctx, seq: build_ticket_sync(
-            msg,
-            ctx,
-            seq=seq,
-            llm_detail="Initial Campus Benchmark Dataset (Hybrid NLP)",
-            use_llm_requested=False,
+    try:
+        init_db()
+        seed_initial_tickets_if_empty(
+            lambda msg, ctx, seq: build_ticket_sync(
+                msg,
+                ctx,
+                seq=seq,
+                llm_detail="Initial Campus Benchmark Dataset (Hybrid NLP)",
+                use_llm_requested=False,
+            )
         )
-    )
+    except Exception as exc:
+        print(f"[startup] DB initialization warning: {type(exc).__name__}: {exc}")
     yield
 
 
@@ -71,6 +74,7 @@ def health_check():
     return {
         "status": "ok",
         "service": "Solace",
+        "db_backend": "postgres" if _is_postgres() else "sqlite",
         "llm_configured": bool(settings.llm_api_key),
         "llm_model": settings.llm_model,
         "llm_base_url": settings.llm_base_url,

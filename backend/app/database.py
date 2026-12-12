@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import sqlite3
+import ssl
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
+from urllib.parse import unquote, urlparse
 
 from .config import settings
 from .models import AnalyticsSummary, StudentContext, TicketRecord
@@ -22,24 +24,69 @@ def _q(sql: str) -> str:
     return sql.replace("?", "%s") if _is_postgres() else sql
 
 
+class _PgResult:
+    def __init__(self, cursor: Any) -> None:
+        self._cursor = cursor
+        self._cols = [d[0] for d in (cursor.description or [])]
+
+    def fetchone(self) -> dict[str, Any] | None:
+        row = self._cursor.fetchone()
+        if row is None:
+            return None
+        return dict(zip(self._cols, row))
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        rows = self._cursor.fetchall()
+        return [dict(zip(self._cols, r)) for r in rows]
+
+
+class _PgConnWrapper:
+    def __init__(self, raw_conn: Any) -> None:
+        self._conn = raw_conn
+
+    def execute(self, sql: str, params: tuple[Any, ...] | list[Any] = ()) -> _PgResult:
+        cur = self._conn.cursor()
+        cur.execute(sql, tuple(params))
+        return _PgResult(cur)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
+
+
 @contextmanager
 def _get_conn() -> Iterator[Any]:
     if _is_postgres():
-        import psycopg
-        from psycopg.rows import dict_row
+        import pg8000.dbapi
 
-        dsn = settings.database_url.strip()
-        if dsn.startswith("postgres://"):
-            dsn = "postgresql://" + dsn[len("postgres://") :]
-        kwargs: dict[str, Any] = {
-            "row_factory": dict_row,
-            # Required for PgBouncer / Supabase transaction pooler (port 6543)
-            "prepare_threshold": None,
-        }
-        if "sslmode=" not in dsn and "localhost" not in dsn and "127.0.0.1" not in dsn:
-            kwargs["sslmode"] = "require"
+        parsed = urlparse(settings.database_url.strip())
+        host = parsed.hostname or "localhost"
+        port = parsed.port or 5432
+        user = unquote(parsed.username or "postgres")
+        password = unquote(parsed.password or "")
+        database = (parsed.path or "/postgres").lstrip("/") or "postgres"
 
-        conn = psycopg.connect(dsn, **kwargs)
+        ssl_ctx: ssl.SSLContext | None = None
+        if host not in ("localhost", "127.0.0.1"):
+            ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ssl_ctx.check_hostname = False
+            ssl_ctx.verify_mode = ssl.CERT_NONE
+
+        raw_conn = pg8000.dbapi.connect(
+            user=user,
+            password=password,
+            host=host,
+            port=port,
+            database=database,
+            ssl_context=ssl_ctx,
+            timeout=10,
+        )
+        conn = _PgConnWrapper(raw_conn)
         try:
             yield conn
             conn.commit()
