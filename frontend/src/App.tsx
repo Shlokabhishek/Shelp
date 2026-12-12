@@ -152,6 +152,7 @@ export function App() {
         <main className="main-container">
           {tab === 'student' && (
             <StudentPortal
+              tickets={tickets}
               departments={departments}
               onTicketUpdated={refreshAll}
               prefillPrompt={prefillPrompt}

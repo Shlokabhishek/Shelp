@@ -25,7 +25,16 @@ import { api } from '../api'
 import type { DepartmentInfo, StudentContext, TicketRecord } from '../types'
 import { FlowerLotusIcon } from './FlowerLotusIcon'
 
+function formatDuration(minutes: number): string {
+  if (minutes >= 60) {
+    const hrs = Math.round((minutes / 60) * 10) / 10
+    return `${hrs} h`
+  }
+  return `${minutes} min`
+}
+
 interface Props {
+  tickets?: TicketRecord[]
   departments: DepartmentInfo[]
   onTicketUpdated: () => void
   prefillPrompt?: { text: string; key: number } | null
@@ -155,7 +164,42 @@ const EXISTING_ISSUE_OPTIONS: PresetOption[] = [
   },
 ]
 
-export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: Props) {
+function departmentToPresetGroup(deptId: string): PresetGroup {
+  switch (deptId) {
+    case 'it_helpdesk':
+      return 'IT & Access'
+    case 'financial_aid':
+    case 'bursar_billing':
+      return 'Finances'
+    case 'academic_advising':
+    case 'registrar':
+    case 'hod_department':
+    case 'training_placement':
+      return 'Academics & Career'
+    case 'housing_dining':
+    case 'transport_department':
+      return 'Campus & Housing'
+    default:
+      return 'Support & Urgent'
+  }
+}
+
+function ticketToPresetOption(t: TicketRecord): PresetOption {
+  const cleanMsg = t.student_message.trim()
+  const title = cleanMsg.length > 54 ? `${cleanMsg.slice(0, 51)}...` : cleanMsg
+  const subtitle = cleanMsg.length > 105 ? `${cleanMsg.slice(0, 102)}...` : `Routed to ${t.primary_department_name}.`
+  return {
+    id: `ticket_${t.id}`,
+    group: departmentToPresetGroup(t.primary_department_id),
+    category: `${t.ticket_number} • ${t.primary_department_name}`,
+    title,
+    subtitle,
+    studentType: t.student_context?.student_type || 'undergraduate',
+    text: cleanMsg,
+  }
+}
+
+export function StudentPortal({ tickets = [], departments, onTicketUpdated, prefillPrompt }: Props) {
   const [page, setPage] = useState<'intake' | 'solution'>('intake')
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null)
   const [presetGroup, setPresetGroup] = useState<'All' | PresetGroup>('All')
@@ -194,6 +238,18 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: P
       setPage('intake')
     }
   }, [prefillPrompt])
+
+  const existingTexts = new Set(EXISTING_ISSUE_OPTIONS.map((o) => o.text.trim().toLowerCase()))
+  const seenTicketTexts = new Set<string>()
+  const dynamicTicketOptions: PresetOption[] = []
+  for (const t of tickets) {
+    if (t.llm_status_detail === 'Initial Campus Benchmark Dataset (Hybrid NLP)') continue
+    const key = t.student_message.trim().toLowerCase()
+    if (!key || existingTexts.has(key) || seenTicketTexts.has(key)) continue
+    seenTicketTexts.add(key)
+    dynamicTicketOptions.push(ticketToPresetOption(t))
+  }
+  const allScenarioOptions = [...dynamicTicketOptions, ...EXISTING_ISSUE_OPTIONS]
 
   const routedDept = ticket
     ? departments.find((d) => d.id === ticket.primary_department_id)
@@ -457,7 +513,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: P
             </div>
 
             <div className="preset-grid">
-              {EXISTING_ISSUE_OPTIONS.filter((opt) => presetGroup === 'All' || opt.group === presetGroup).map((opt) => {
+              {allScenarioOptions.filter((opt) => presetGroup === 'All' || opt.group === presetGroup).map((opt) => {
                 const isSelected = selectedPresetId === opt.id
                 return (
                   <div key={opt.id} className={`preset-card ${isSelected ? 'selected' : ''}`}>
@@ -560,7 +616,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: P
                     {ticket.ticket_number}
                   </span>
                   <span className={`pill prio-${ticket.priority}`}>
-                    {ticket.priority} • {ticket.sla_minutes}m target
+                    {ticket.priority} • {formatDuration(ticket.sla_minutes)} target
                   </span>
                   <span className={`pill status-${ticket.status}`}>
                     {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1).toLowerCase()}
@@ -745,7 +801,7 @@ export function StudentPortal({ departments, onTicketUpdated, prefillPrompt }: P
                     Quick Self-Service Fix: {ticket.self_service.title}
                   </div>
                   <span className="pill" style={{ background: '#d1fae5', color: '#065f46' }}>
-                    ~{ticket.self_service.estimated_minutes} min
+                    ~{formatDuration(ticket.self_service.estimated_minutes)}
                   </span>
                 </div>
                 <ol style={{ margin: '0 0 12px', paddingLeft: 20, fontSize: 13, color: '#064e3b', lineHeight: 1.55 }}>
