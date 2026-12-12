@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .catalog import DEPARTMENTS
 from .config import ROOT_DIR, settings
-from .database import _is_postgres, compute_analytics, get_ticket, init_db, list_tickets, seed_initial_tickets_if_empty
+from .database import _get_conn, _is_postgres, compute_analytics, get_ticket, init_db, list_tickets, seed_initial_tickets_if_empty
 from .llm_client import test_llm_connection
 from .models import (
     AnalyticsSummary,
@@ -71,10 +71,20 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health_check():
+    db_ok = False
+    db_error: str | None = None
+    try:
+        with _get_conn() as conn:
+            conn.execute("SELECT 1").fetchone()
+        db_ok = True
+    except Exception as exc:
+        db_error = f"{type(exc).__name__}: {exc}"
     return {
         "status": "ok",
         "service": "Solace",
         "db_backend": "postgres" if _is_postgres() else "sqlite",
+        "db_ok": db_ok,
+        "db_error": db_error,
         "llm_configured": bool(settings.llm_api_key),
         "llm_model": settings.llm_model,
         "llm_base_url": settings.llm_base_url,
